@@ -1,0 +1,35 @@
+{
+  "slug": "qaoa-vrp",
+  "name": "QAOA - Vehicle Routing Problem",
+  "version": "1.0.0",
+  "author": "iniestarchen",
+  "license": "Apache-2.0",
+  "description": "Solve the Vehicle Routing Problem (VRP) via QAOA with QUBO encoding. Multiple vehicles serve customers from a depot, minimizing total distance. Generalization of TSP with capacity constraints. QUBO formulation scales fast (N customers \u00d7 K vehicles \u00d7 T time steps). Practical only when simulator handles 20+ qubits efficiently.",
+  "industries": [
+    "optimization"
+  ],
+  "techniques": [
+    "vqa"
+  ],
+  "difficulty": "intermediate",
+  "computation_model": "gate",
+  "algorithm_type": "vqa",
+  "qubit_count": 20,
+  "tags": [
+    "qaoa",
+    "optimization",
+    "vrp",
+    "logistics",
+    "advanced"
+  ],
+  "access": "open",
+  "source": "official",
+  "metadata": {
+    "complexity_classical": "NP-hard",
+    "complexity_quantum": "O(poly(n)) per QAOA iteration, heuristic",
+    "year_introduced": 2019,
+    "references": [
+      "https://arxiv.org/abs/1908.02210"
+    ]
+  }
+}
