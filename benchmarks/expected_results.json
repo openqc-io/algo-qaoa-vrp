@@ -1,0 +1,7 @@
+{
+  "slug": "qaoa-vrp",
+  "backend": "vortex-noiseless",
+  "shots": 1024,
+  "qubit_count": 20,
+  "notes": "Placeholder benchmarks. Replace with measured ideal-noiseless outcomes."
+}
