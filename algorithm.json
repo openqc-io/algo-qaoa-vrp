@@ -18,7 +18,7 @@
   "difficulty": "advanced",
   "computation_model": "gate",
   "algorithm_type": "vqa",
-  "qubit_count": 20,
+  "qubit_count": 16,
   "tags": [
     "qaoa",
     "optimization",
