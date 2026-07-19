@@ -19,7 +19,7 @@ QAOA ansatz evolves under this cost Hamiltonian (Lightning lane, multi-start).
 
 Inputs (all optional — `{}` runs the demo: 4 customers, 2 vehicles x 2 slots,
 demands [1,2,1,2], capacities [3,3] -> 16 qubits):
-  - distance_matrix:   (C+1) x (C+1) incl. depot row/col 0
+  - distance_matrix:   (C+1) x (C+1) incl. depot row/col 0 (C <= 5)
   - demands:           per-customer demand list (length C)
   - vehicle_capacities: per-vehicle capacity list (length V)
   - slots_per_vehicle: S (default 2); C must equal V*S
@@ -42,10 +42,28 @@ _DEMO = {
 }
 
 
+# C customers -> C^2 qubits (slot-filling needs total slots == C) on a
+# statevector VQA lane, and the QUBO build is O(C^2 * S^2 * V). build()/
+# interpret() run inline in vortex-job's event loop (no timeout), so cap
+# the matrix size BEFORE scanning/building anything.
+_MAX_CUSTOMERS = 5  # 25 qubits; demo is 4 customers / 16 qubits
+
+
+def _fail(message):
+    """Abort with a descriptive server-side log line. The sandbox exposes
+    no exception classes, so raise via a KeyError carrying the message
+    (executor logs it; the API returns its generic failure envelope)."""
+    return {}[message]
+
+
+def _finite(x):
+    return isinstance(x, (int, float)) and x == x and -1e300 < x < 1e300
+
+
 def _num_list(raw, length):
     if (
         isinstance(raw, list) and len(raw) == length
-        and all(isinstance(x, (int, float)) for x in raw)
+        and all(_finite(x) for x in raw)
     ):
         return [float(x) for x in raw]
     return None
@@ -54,9 +72,14 @@ def _num_list(raw, length):
 def _problem(input_data):
     """Resolve (dist, demands, caps, C, V, S, qubo, const) — demo on bad input."""
     dist = input_data.get("distance_matrix")
+    if isinstance(dist, list) and len(dist) - 1 > _MAX_CUSTOMERS:
+        # Valid-looking but oversize: reject loudly rather than silently
+        # answering the demo problem (or hanging the event loop).
+        _fail(f"vrp: {len(dist) - 1} customers needs {(len(dist) - 1) ** 2} "
+              f"qubits; max supported is {_MAX_CUSTOMERS} customers")
     n_ok = isinstance(dist, list) and len(dist) >= 3 and all(
         isinstance(row, list) and len(row) == len(dist)
-        and all(isinstance(x, (int, float)) for x in row)
+        and all(_finite(x) for x in row)
         for row in dist
     )
     s = input_data.get("slots_per_vehicle", 2)
@@ -64,7 +87,7 @@ def _problem(input_data):
     demands = _num_list(input_data.get("demands"), len(dist) - 1) if n_ok else None
     caps = input_data.get("vehicle_capacities")
     caps = [float(x) for x in caps] if (
-        isinstance(caps, list) and caps and all(isinstance(x, (int, float)) for x in caps)
+        isinstance(caps, list) and caps and all(_finite(x) for x in caps)
     ) else None
     # Slot-filling formulation needs #customers == #vehicles * slots each
     if not (n_ok and demands and caps and len(dist) - 1 == len(caps) * s):
@@ -75,7 +98,9 @@ def _problem(input_data):
     dist = [[float(x) for x in row] for row in dist]
     c, v = len(dist) - 1, len(caps)
     total_slots = v * s
-    dmax = max(max(row) for row in dist)
+    # Penalty must dominate any routing saving AND stay positive even for
+    # (unusual but accepted) negative distances — scale on |d|, not d.
+    dmax = max(max(abs(x) for x in row) for row in dist)
     a_pen = 2.0 * dmax + 1.0
 
     qubo, const = {}, 0.0
