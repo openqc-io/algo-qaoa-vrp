@@ -34,8 +34,6 @@
       "https://arxiv.org/abs/1908.02210"
     ]
   },
-  "status": "coming-soon",
-  "blockers": [
-    "Runnable circuit / template implementation pending."
-  ]
+  "status": "available",
+  "blockers": []
 }
